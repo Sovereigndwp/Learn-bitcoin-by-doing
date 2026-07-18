@@ -1,75 +1,479 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useProgress } from '../contexts/ProgressContext';
 import { 
+  ContinueButton, 
+  ActionButton,
+  NavigationButton,
+  OptionButton,
+  PageLayout,
+  ModuleCard
+} from '../components/ui';
+import { ModuleCompletionButton, InteractiveIcon } from '../components/ui';
+import ProgressCounter, { 
+  StepProgressCounter,
+  CircularProgressCounter 
+} from '../components/ui/ProgressCounter';
+// Import icons
+import { 
   Shield, 
   Key, 
-  Lock, 
-  CheckCircle, 
-  AlertTriangle, 
-  Users, 
-  Building, 
-  Home, 
-  Smartphone, 
-  HardDrive, 
   Target, 
-  Trophy,
-  EyeOff,
-  BarChart3,
-  Settings,
-  FileText,
-  Globe
+  FileText, 
+  Users, 
+  Trophy, 
+  CheckCircle,
+  Smartphone,
+  HardDrive,
+  Home,
+  Building,
+  Settings
 } from 'lucide-react';
-import { 
-  ActionButton, 
-  OptionButton,
-  NavigationButton, 
-  PopupButton,
-  StepNavigation
-} from '../components/ui';
 import '../components/ModuleCommon.css';
+
+// Simple StepNavigation component
+const StepNavigation = ({ currentStep, totalSteps, onNext, onPrevious, canGoBack, nextLabel, previousLabel }) => {
+  return (
+    <div className="step-navigation">
+      {canGoBack && onPrevious && (
+        <button 
+          className="nav-button previous"
+          onClick={onPrevious}
+        >
+          {previousLabel || '← Previous'}
+        </button>
+      )}
+      {onNext && (
+        <button 
+          className="nav-button next"
+          onClick={onNext}
+        >
+          {nextLabel || 'Next →'}
+        </button>
+      )}
+    </div>
+  );
+};
+
+// Custody Introduction - Learn from disasters
+const CustodyIntroduction = ({ onComplete }) => {
+  const [currentDemo, setCurrentDemo] = useState(0);
+  const [userPredictions, setUserPredictions] = useState({});
+  const [challengeMode, setChallengeMode] = useState(true);
+
+  const custodyDisasters = [
+    {
+      id: 'mt-gox',
+      title: 'The Mt. Gox Catastrophe',
+      hook: '🚨 2014: The world\'s largest Bitcoin exchange vanished overnight with 850,000 Bitcoin.',
+      setup: 'Mt. Gox handled 70% of all Bitcoin transactions. Users trusted them completely. Then one day, the exchange went offline forever.',
+      shockingDetail: '850,000 Bitcoin ($25+ billion today) simply disappeared into the void.',
+      thinkingQuestion: 'If someone else holds your Bitcoin, do you actually own it?',
+      challengeOptions: [
+        'Yes - it\'s legally mine even if they hold it',
+        'No - possession is ownership in Bitcoin',
+        'It depends on the exchange\'s reputation',
+        'I never thought about this before'
+      ],
+      reality: 'The harsh truth: If someone else can control your Bitcoin, you don\'t truly own it. Mt. Gox users learned this the hard way.',
+      bitcoinCliffhanger: 'But what if there was a way to hold Bitcoin where NO ONE could take it from you? Keep reading...'
+    },
+    {
+      id: 'personal-loss',
+      title: 'The Personal Loss Epidemic',
+      hook: '💸 Stefan Thomas has 2 guesses left before losing $240 million in Bitcoin forever.',
+      setup: 'He forgot his password. James Howells threw away a hard drive with 7,500 Bitcoin. These aren\'t isolated incidents.',
+      shockingDetail: '20% of all Bitcoin (4-6 million coins) are lost forever due to forgotten passwords and lost keys.',
+      thinkingQuestion: 'What\'s scarier: someone stealing your Bitcoin or you losing it yourself?',
+      challengeOptions: [
+        'Theft is worse - at least I can prevent that',
+        'Self-loss is worse - that\'s entirely my fault',
+        'Both are equally terrifying',
+        'I need better backup strategies'
+      ],
+      reality: 'Both are real threats. Bitcoin\'s strength (no central authority to fix mistakes) is also its challenge - lose your keys, lose your Bitcoin.',
+      bitcoinCliffhanger: 'The good news: There are battle-tested methods to protect against both theft AND loss...'
+    }
+  ];
+
+  const currentProblem = custodyDisasters[currentDemo];
+
+  const handleChallengeChoice = (choice) => {
+    setUserPredictions(prev => ({
+      ...prev,
+      [currentProblem.id]: choice
+    }));
+    setChallengeMode(false);
+  };
+
+  const handleDemoClick = () => {
+    if (currentDemo < custodyDisasters.length - 1) {
+      setCurrentDemo(currentDemo + 1);
+      setChallengeMode(true);
+    } else {
+      onComplete(0);
+    }
+  };
+
+  return (
+    <div className="step-content introduction">
+      <div className="module-header-box">
+        <h2>🛡️ Bitcoin Custody Reality Check</h2>
+        <div className="intro-text">
+          <p className="prime-text">Most people learn about Bitcoin custody the hard way. Let's learn from their expensive mistakes...</p>
+        </div>
+      </div>
+      
+      <div className="content-text">
+        <div className="problem-exploration">
+          <div className="problem-demo">
+            <h3>{currentProblem.title}</h3>
+            <div className="hook-text">
+              <p className="shock-value">{currentProblem.hook}</p>
+            </div>
+            <p className="setup-text">{currentProblem.setup}</p>
+            <div className="shocking-detail">
+              <p className="detail-highlight">💡 {currentProblem.shockingDetail}</p>
+            </div>
+            
+            {challengeMode ? (
+              <div className="thinking-challenge">
+                <div className="challenge-question">
+                  <h4>🤔 Think First:</h4>
+                  <p>{currentProblem.thinkingQuestion}</p>
+                </div>
+
+                <div className="challenge-options">
+                  {currentProblem.challengeOptions.map((option, index) => (
+                    <OptionButton
+                      key={index}
+                      className="challenge-option"
+                      onClick={() => handleChallengeChoice(option)}
+                    >
+                      {option}
+                    </OptionButton>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="reality-reveal">
+                <div className="user-prediction">
+                  <h4>Your intuition: "{userPredictions[currentProblem.id]}"</h4>
+                </div>
+
+                <div className="reality-check">
+                  <h4>💡 The Reality:</h4>
+                  <p>{currentProblem.reality}</p>
+                </div>
+                
+                <div className="bitcoin-cliffhanger">
+                  <h4>🛡️ The Plot Twist:</h4>
+                  <p className="cliffhanger-text">{currentProblem.bitcoinCliffhanger}</p>
+                </div>
+                
+                <ActionButton 
+                  onClick={handleDemoClick}
+                  className="demo-next-button pulsing-button"
+                >
+                  {currentDemo < custodyDisasters.length - 1 ? "🔥 Another Shocking Truth →" : "🛡️ Learn Proper Custody →"}
+                </ActionButton>
+              </div>
+            )}
+          </div>
+
+          <div className="progress-dots">
+            {custodyDisasters.map((_, index) => (
+              <div 
+                key={index} 
+                className={`progress-dot ${index === currentDemo ? 'active' : ''} ${index < currentDemo ? 'completed' : ''}`}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Custody Methods - Choose your security level
+const CustodyMethods = ({ onComplete }) => {
+  const [selectedMethod, setSelectedMethod] = useState(null);
+  const [showComparison, setShowComparison] = useState(false);
+
+  const custodyMethods = [
+    {
+      id: 'mobile',
+      name: 'Mobile Wallet',
+      description: 'Bitcoin app on your smartphone',
+      security: 6,
+      convenience: 9,
+      bestFor: 'Daily spending ($100-1,000)',
+      pros: ['Easy to use', 'Quick payments', 'Always with you', 'Good for beginners'],
+      cons: ['Phone can be lost/stolen', 'Apps can have bugs', 'Connected to internet']
+    },
+    {
+      id: 'hardware',
+      name: 'Hardware Wallet',
+      description: 'Dedicated device that stores keys offline',
+      security: 9,
+      convenience: 7,
+      bestFor: 'Savings ($1,000-100,000)',
+      pros: ['Offline security', 'Tamper resistant', 'Backup phrases', 'Industry standard'],
+      cons: ['Costs $50-200', 'Can be lost', 'Learning curve', 'Not for daily use']
+    },
+    {
+      id: 'multisig',
+      name: 'Multisig Setup',
+      description: 'Multiple keys required to spend Bitcoin',
+      security: 10,
+      convenience: 4,
+      bestFor: 'Large amounts ($10,000+)',
+      pros: ['No single failure point', 'Theft resistant', 'Customizable security', 'Enterprise grade'],
+      cons: ['Complex setup', 'Key coordination needed', 'Technical knowledge required', 'Higher fees']
+    }
+  ];
+
+  const handleMethodSelect = (method) => {
+    setSelectedMethod(method);
+    setShowComparison(true);
+  };
+
+  const handleComplete = () => {
+    onComplete(1);
+  };
+
+  return (
+    <div className="step-content custody-methods">
+      <div className="module-header-box">
+        <h2>🔐 Choose Your Security Level</h2>
+        <div className="intro-text">
+          <p className="prime-text">Different Bitcoin amounts need different security levels. Match your storage method to your risk tolerance.</p>
+        </div>
+      </div>
+
+      <div className="content-text">
+        <div className="methods-explanation">
+          <h3>Security vs Convenience Trade-off</h3>
+          <p>The golden rule: Higher security usually means lower convenience. Choose what makes sense for your situation.</p>
+        </div>
+
+        <div className="methods-grid">
+          {custodyMethods.map(method => (
+            <div 
+              key={method.id} 
+              className={`method-card ${selectedMethod?.id === method.id ? 'selected' : ''}`}
+              onClick={() => handleMethodSelect(method)}
+            >
+              <h3>{method.name}</h3>
+              <p className="method-description">{method.description}</p>
+              
+              <div className="security-rating">
+                <div className="rating-label">Security: {method.security}/10</div>
+                <div className="rating-bar">
+                  <div 
+                    className="rating-fill security-fill" 
+                    style={{ width: `${method.security * 10}%` }}
+                  ></div>
+                </div>
+              </div>
+              
+              <div className="convenience-rating">
+                <div className="rating-label">Convenience: {method.convenience}/10</div>
+                <div className="rating-bar">
+                  <div 
+                    className="rating-fill convenience-fill" 
+                    style={{ width: `${method.convenience * 10}%` }}
+                  ></div>
+                </div>
+              </div>
+              
+              <div className="best-for">
+                <strong>Best for:</strong> {method.bestFor}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {showComparison && selectedMethod && (
+          <div className="method-analysis">
+            <h3>📊 Analysis: {selectedMethod.name}</h3>
+            
+            <div className="pros-cons-grid">
+              <div className="pros-section">
+                <h4>✅ Advantages</h4>
+                <ul>
+                  {selectedMethod.pros.map((pro, index) => (
+                    <li key={index}>{pro}</li>
+                  ))}
+                </ul>
+              </div>
+              
+              <div className="cons-section">
+                <h4>⚠️ Considerations</h4>
+                <ul>
+                  {selectedMethod.cons.map((con, index) => (
+                    <li key={index}>{con}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            
+            <div className="method-recommendation">
+              <h4>💡 Our Recommendation</h4>
+              <p>Start with a mobile wallet for small amounts and daily use. As your Bitcoin holdings grow, upgrade to a hardware wallet for long-term storage. For very large amounts, consider multisig setups.</p>
+            </div>
+            
+            <ActionButton 
+              onClick={handleComplete}
+              className="mastery-button"
+            >
+              🎯 I Understand Security Trade-offs →
+            </ActionButton>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Custody Module Completion Component
+const CustodyCompletion = ({ onComplete }) => {
+  return (
+    <div className="step-content completion-step">
+      <div className="module-header-box">
+        <h2>🎉 Custody Mastery: Complete!</h2>
+        <div className="intro-text">
+          <p className="prime-text celebration-text">🎊 Outstanding! You now understand how to properly secure your Bitcoin through self-custody!</p>
+          <div className="achievement-highlight">
+            <p className="milestone-text">🏆 You've mastered Bitcoin custody fundamentals</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="completion-content">
+        <div className="achievement-summary">
+          <h3>🏆 What You've Mastered</h3>
+          <div className="accomplishments-grid">
+            <div className="accomplishment-item">
+              <div className="accomplishment-icon">🛡️</div>
+              <h4>Custody Fundamentals</h4>
+              <p>You understand why self-custody matters and the risks of custodial storage</p>
+            </div>
+            <div className="accomplishment-item">
+              <div className="accomplishment-icon">🔐</div>
+              <h4>Security Methods</h4>
+              <p>You can choose appropriate custody solutions for different amounts and use cases</p>
+            </div>
+            <div className="accomplishment-item">
+              <div className="accomplishment-icon">🎯</div>
+              <h4>Risk Assessment</h4>
+              <p>You can evaluate threats and design appropriate security measures</p>
+            </div>
+            <div className="accomplishment-item">
+              <div className="accomplishment-icon">💾</div>
+              <h4>Backup Strategies</h4>
+              <p>You understand how to create robust backup and recovery systems</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="key-insights">
+          <h3>💡 Core Custody Insights</h3>
+          <div className="insights-list">
+            <div className="insight-item">
+              <span className="insight-number">1</span>
+              <div className="insight-content">
+                <h4>Not Your Keys, Not Your Bitcoin</h4>
+                <p>True Bitcoin ownership means controlling your own private keys without relying on third parties.</p>
+              </div>
+            </div>
+            <div className="insight-item">
+              <span className="insight-number">2</span>
+              <div className="insight-content">
+                <h4>Security is a Process</h4>
+                <p>Good custody involves multiple layers of protection, regular updates, and continuous vigilance.</p>
+              </div>
+            </div>
+            <div className="insight-item">
+              <span className="insight-number">3</span>
+              <div className="insight-content">
+                <h4>Plan for the Unexpected</h4>
+                <p>Robust backup and inheritance planning ensures your Bitcoin remains accessible when you need it most.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <ModuleCompletionButton 
+          moduleName="Bitcoin Custody"
+          moduleId="custody"
+          customMessage="🚀 Excellent! You now have the knowledge to securely store and manage your Bitcoin!"
+        />
+      </div>
+    </div>
+  );
+};
 
 const CustodyModule = () => {
   const { completeModule, isModuleCompleted } = useProgress();
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(0);
-  const [completedSteps, setCompletedSteps] = useState(new Set());
+  const [completedSteps, setCompletedSteps] = useState(() => {
+    const saved = localStorage.getItem('custodyCompletedSteps');
+    return saved ? new Set(JSON.parse(saved)) : new Set();
+  });
+  
+  // State variables for different steps
   const [userPredictions, setUserPredictions] = useState({});
   const [challengeMode, setChallengeMode] = useState({});
-  const [interactionState, setInteractionState] = useState({});
-  
-  // Custody Learning State
-  const [custodyScore, setCustodyScore] = useState(78);
-  const [securityLevel, setSecurityLevel] = useState(7);
-  const [walletSetups, setWalletSetups] = useState([]);
-  const [emergencyPlans, setEmergencyPlans] = useState([]);
-  const [custodyMethods, setCustodyMethods] = useState([]);
-  const [threatAssessment, setThreatAssessment] = useState(0);
-  const [backupSystems, setBackupSystems] = useState(0);
-  const [inheritancePlanning, setInheritancePlanning] = useState(0);
-  
-  // Additional state for interactive components
+  const [showPrinciples, setShowPrinciples] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState(null);
   const [customSetup, setCustomSetup] = useState(null);
-  const [assessedThreats, setAssessedThreats] = useState([]);
-  const [mitigationPlan, setMitigationPlan] = useState(null);
-  const [implementedBackups, setImplementedBackups] = useState([]);
-  const [recoveryTested, setRecoveryTested] = useState(false);
-  const [selectedOptions, setSelectedOptions] = useState([]);
-  const [inheritancePlan, setInheritancePlan] = useState(null);
-
-  // Section-specific state that was incorrectly in render functions
-  const [showPrinciples, setShowPrinciples] = useState(false);
   const [methodStep, setMethodStep] = useState(0);
+  const [assessedThreats, setAssessedThreats] = useState([]);
+  const [threatAssessment, setThreatAssessment] = useState(0);
+  const [mitigationPlan, setMitigationPlan] = useState(null);
   const [threatStep, setThreatStep] = useState(0);
+  const [implementedBackups, setImplementedBackups] = useState([]);
+  const [backupSystems, setBackupSystems] = useState(0);
+  const [recoveryTested, setRecoveryTested] = useState(false);
   const [backupStep, setBackupStep] = useState(0);
+  const [selectedOptions, setSelectedOptions] = useState([]);
+  const [inheritancePlanning, setInheritancePlanning] = useState(0);
+  const [inheritancePlan, setInheritancePlan] = useState(null);
   const [inheritanceStep, setInheritanceStep] = useState(0);
+  const [custodyScore, setCustodyScore] = useState(0);
+  const [securityLevel, setSecurityLevel] = useState(0);
+  const [interactionState, setInteractionState] = useState({});
+
+  const handleStepComplete = (stepIndex) => {
+    const newCompletedSteps = new Set(completedSteps).add(stepIndex);
+    setCompletedSteps(newCompletedSteps);
+    
+    // Save to localStorage
+    try {
+      localStorage.setItem('custodyCompletedSteps', JSON.stringify(Array.from(newCompletedSteps)));
+    } catch (error) {
+      console.warn('Failed to save progress to localStorage:', error);
+    }
+    
+    // Move to next step or complete module
+    if (stepIndex < 2) {
+      setCurrentStep(stepIndex + 1);
+    } else {
+      setCurrentStep(stepIndex + 1);
+    }
+  };
+
+  const handleTabClick = (stepIndex) => {
+    setCurrentStep(stepIndex);
+  };
 
   const learningSteps = [
     {
       id: 'custody-introduction',
       title: 'Bitcoin Custody Introduction',
-      icon: <Shield className="step-icon" />,
+      icon: Shield,
       description: 'Learn why custody matters and explore real-world security challenges',
       learningObjectives: [
         'Understand custody fundamentals',
@@ -80,7 +484,7 @@ const CustodyModule = () => {
     {
       id: 'custody-methods',
       title: 'Custody Methods & Security',
-      icon: <Key className="step-icon" />,
+      icon: Key,
       description: 'Compare different custody solutions and their security models',
       learningObjectives: [
         'Evaluate custody options',
@@ -91,7 +495,7 @@ const CustodyModule = () => {
     {
       id: 'threat-modeling',
       title: 'Threat Modeling & Risk Assessment',
-      icon: <Target className="step-icon" />,
+      icon: Target,
       description: 'Identify potential threats and design defense strategies',
       learningObjectives: [
         'Assess personal threat model',
@@ -102,7 +506,7 @@ const CustodyModule = () => {
     {
       id: 'backup-recovery',
       title: 'Backup & Recovery Systems',
-      icon: <FileText className="step-icon" />,
+      icon: FileText,
       description: 'Create robust backup and recovery procedures',
       learningObjectives: [
         'Design backup strategies',
@@ -113,7 +517,7 @@ const CustodyModule = () => {
     {
       id: 'inheritance-planning',
       title: 'Inheritance & Emergency Planning',
-      icon: <Users className="step-icon" />,
+      icon: Users,
       description: 'Plan for Bitcoin inheritance and emergency access',
       learningObjectives: [
         'Design inheritance systems',
@@ -124,7 +528,7 @@ const CustodyModule = () => {
     {
       id: 'custody-mastery',
       title: 'Custody Mastery',
-      icon: <Trophy className="step-icon" />,
+      icon: Trophy,
       description: 'Demonstrate comprehensive custody knowledge and best practices',
       learningObjectives: [
         'Complete custody assessment',
@@ -134,14 +538,6 @@ const CustodyModule = () => {
     }
   ];
 
-  const handleStepComplete = (stepIndex) => {
-    const newCompleted = new Set(completedSteps);
-    newCompleted.add(stepIndex);
-    setCompletedSteps(newCompleted);
-    
-    // Module completion is handled by ModuleCompletionButton
-    // Removed automatic navigation - users now control progression
-  };
 
   const handleStepNavigation = (stepIndex) => {
     setCurrentStep(stepIndex);
@@ -1220,7 +1616,7 @@ const CustodyModule = () => {
               className={`module-tab ${currentStep === index ? 'active' : ''} ${completedSteps.has(index) ? 'completed' : ''}`}
               onClick={() => setCurrentStep(index)}
             >
-              <div className="tab-icon">{step.icon}</div>
+              <div className="tab-icon"><step.icon className="step-icon" /></div>
               <div className="tab-info">
                 <div className="tab-title">{step.title}</div>
                 <div className="tab-description">{step.description}</div>
